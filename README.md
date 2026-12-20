@@ -1,173 +1,109 @@
 # Life OS
 
-Life OS is a Next.js daily execution dashboard for building a customizable Good Day plan, falling back to a Bad Day Minimum plan, tracking progress locally, and exporting monthly history.
+A local-first daily planner that fits flexible tasks around fixed commitments and adapts when the day changes.
 
-## Product Overview
+![Life OS Today view with the day ribbon and schedule](public/screenshots/today-desktop.png)
 
-Life OS is for the gap between having goals and actually knowing what to do today. It gives the user a simple plan, a smaller backup plan, and a visible record of what got done.
+Life OS keeps the day in this browser. Choose a full day or a minimum day, leave fixed commitments where they are, and place unfinished flexible tasks into the windows that are still free.
 
-This is not a journal app. It is not a reflection system, memory vault, or decision guide. Ishani OS handles that kind of private self-management work. Life OS is different: it is a daily execution dashboard for choosing the right level of effort, doing the basics, following through on plan steps, and keeping a local record.
+## Full day and minimum day
 
-Life OS starts with a simple default blueprint, but users can edit the Daily Master 7 and plan steps so the system fits their own life instead of being locked to one routine.
+**Full day** places the longer task list: a walk, a focused work block, study, one admin task, and a kitchen reset.
 
-Some days need the full plan. Some days just need the minimum. Life OS makes both days count.
+**Minimum day** keeps the smaller list: drink water and stretch, do one required task, and clear one surface.
 
-## Why I Built It
+On today, unfinished flexible tasks are placed only in the planning hours that remain after the current local time. Future days use the full planning hours. A day that no longer fits stays visible, with the conflict named and the next correction next to it.
 
-I built Life OS because I wanted a system that worked on normal days and hard days. A lot of planning tools assume every day starts with the same energy, but that is not realistic.
+## Day ribbon
 
-Life OS gives me a full plan when I can handle it and a smaller minimum plan when I cannot. The point is not perfection. The point is having a way to keep the day from disappearing completely.
+The day ribbon is drawn from the same schedule as the timeline. It marks fixed commitments, flexible tasks, free windows, elapsed time, the current time, and overlaps. Selecting a wide segment names that item. Narrow screens list the same segments under the ribbon.
 
-I also wanted to build a project that felt practical: a real dashboard with state, saved progress, history, reset behavior, and export logic instead of a static page.
+## Privacy and offline use
 
-## Current Features
+The schedule stays in this browser, in `localStorage` and IndexedDB. There is no account, sync service, or server copy. The fictional `/demo` route uses a 10:15 AM clock and does not write to the saved schedule.
 
-### Customizable Daily Blueprint
+After the first online visit, the service worker can reload the app offline. Browser storage is not a permanent archive. Export a backup if the schedule needs to live outside this browser.
 
-Daily Blueprint lets the user edit the Daily Master 7 checklist, Good Day plan steps, Bad Day Minimum plan steps, and estimated minutes. The custom blueprint is saved in `localStorage`.
+## Demo
 
-### Good Day Plan
+A fictional overloaded day is available at `/demo`. The recording in [public/media/life-os-demo.mp4](public/media/life-os-demo.mp4) shows that day, a ribbon selection, a duration change that no longer fits, minimum day, and the correction that clears the remaining fixed overlaps.
 
-Good Day mode is for full-effort days. It uses the saved blueprint to generate a longer plan with estimated minutes for each step.
+## Scheduling
 
-### Bad Day Minimum Plan
+`src/lib/schedule.ts` is the source of truth for placement, the ribbon, and conflict checks.
 
-Bad Day Minimum mode is for low-energy days. It uses the saved blueprint to keep the plan smaller so the user can still protect the basics and keep the day moving.
+1. Expand the fixed commitments for the selected local date, including repeating items.
+2. Start today at the later of the planning start and the current local time.
+3. Subtract fixed commitments from the planning hours.
+4. Keep a saved flexible placement only when that window still fits.
+5. Place each remaining unfinished task in the earliest free window that can hold it.
+6. Report overlaps, tasks that do not fit, and a day whose flexible work is longer than the free time.
 
-### Daily Master 7 Checklist
+The same inputs produce the same plan. Historical days are read from their saved records and are not rewritten from the current clock.
 
-Daily Master 7 tracks the basic actions that anchor the day before anything more complicated gets added.
+## Architecture
 
-### Local Progress Saving
+```mermaid
+flowchart LR
+  UI[Today, Week, Plan] --> Scheduler[schedule.ts]
+  Scheduler --> Ribbon[Day ribbon]
+  Scheduler --> Timeline[Timeline and agenda]
+  UI --> Store[localStorage and IndexedDB]
+  UI --> Calendar[ICS import and export]
+```
 
-Life OS saves the custom blueprint, selected mode, checklist progress, plan step progress, selected date, and generated-plan state in `localStorage`.
-
-### Recent History View
-
-The dashboard includes a recent history view so the user can look back at saved days without needing an account or database.
-
-### Read-Only Past Days
-
-Past days are read-only so previous records stay accurate.
-
-### Reset Today Only
-
-The reset action clears today's checkboxes without deleting saved history.
-
-### Monthly CSV Export
-
-Life OS can export the current month's progress as a CSV file.
-
-### Plan Generation API Route
-
-The app includes a Next.js API route at `app/api/coach/route.ts` for generating the daily plan.
-
-## How It Works
-
-1. Choose Good Day or Bad Day Minimum.
-2. Customize the Daily Blueprint if the default basics or plan steps do not fit.
-3. Generate today's plan.
-4. Check off Daily Master 7 basics.
-5. Complete plan steps.
-6. Review recent history.
-7. Export monthly progress as CSV.
-8. Reset today if needed without deleting history.
-
-## Tech Stack
-
-- Next.js
-- React
-- TypeScript
-- CSS
-- `localStorage`
-- CSV export
+- `src/components/life-os-app.tsx` holds the client UI and local state.
+- `src/lib/schedule.ts` expands repeating items, finds free windows, places flexible tasks, and detects conflicts.
+- `src/lib/storage.ts` and `src/lib/db.ts` keep `lifeos_state_v4` in the browser.
+- `src/lib/ics.ts` imports and exports calendar events. All-day events stay date-valued. Transparent events stay visible and do not block time. Repeating `RRULE` values are not expanded.
+- Dates use the local calendar day, written as `YYYY-MM-DD`.
 
 ## Screenshots
 
-### Dashboard
-![Life OS dashboard](assets/screenshots/life-os-dashboard.png)
+![Today on desktop](public/screenshots/today-desktop.png)
 
-### Daily Blueprint
-![Daily Blueprint customization](assets/screenshots/daily-blueprint.png)
+![Today on mobile](public/screenshots/today-mobile.png)
 
-### Good Day Plan
-![Good Day plan](assets/screenshots/good-day-plan.png)
+![Fictional demo day](public/screenshots/demo-desktop.png)
 
-### Bad Day Minimum
-![Bad Day Minimum plan](assets/screenshots/bad-day-minimum.png)
+![Fictional demo day on mobile](public/screenshots/demo-mobile.png)
 
-### Progress History
-![Progress history](assets/screenshots/progress-history.png)
+![Week](public/screenshots/week-desktop.png)
 
-### Mobile View
-![Mobile view](assets/screenshots/mobile-view.png)
-
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/arni1596/life-os.git
-cd life-os
-```
-
-Install dependencies:
+## Run locally
 
 ```bash
 npm install
-```
-
-Run the development server:
-
-```bash
 npm run dev
 ```
 
-Open the app in your browser:
+Open the local URL printed by Next.js.
 
-```text
-http://localhost:3000
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
+npx playwright install
+npx playwright test
 ```
 
-## Local Data Note
+`npm run build` writes a static export to `out/`.
 
-Life OS saves progress in the browser using `localStorage`. It does not use a backend database or cloud storage.
+## Limitations
 
-That means progress stays on the browser and device where the app is used. If browser storage is cleared, saved Life OS progress will be cleared too.
+- Data stays in this browser and can be cleared with site data.
+- There is no account, sync, or automatic backup.
+- Imported repeating calendar rules are stored only as the dated occurrence in the file.
+- Flexible tasks are moved with controls. Drag-to-reschedule is not included.
+- After the first online visit, the service worker can reload the app offline. It does not sync or back up the schedule.
+- Installation depends on the browser. Safari on iPhone uses Add to Home Screen rather than a desktop install prompt.
+- If the saved schedule cannot be read, Life OS opens a sample week and does not overwrite the damaged copy until a backup is imported or the sample week is restored.
 
-## What I Learned
+## Contributing and security
 
-This project helped me practice building a small but complete Next.js app around a real workflow.
-
-I worked on:
-
-- Building a Next.js app with TypeScript.
-- Managing local state.
-- Saving and loading progress with `localStorage`.
-- Building a customizable local blueprint system.
-- Creating read-only history views.
-- Exporting progress to CSV.
-- Designing clearer UX for different types of days.
-- Writing a README that explains the project clearly.
-
-## Future Improvements
-
-- Blueprint templates for different seasons or routines.
-- Weekly summary.
-- Better mobile polish.
-- Optional charts.
-- Unit tests.
-- Accessibility review.
-- Screenshot documentation.
-
-## Technical Highlights
-
-- Built a Next.js and TypeScript daily dashboard with Good Day and Bad Day Minimum planning modes.
-- Built a customizable local blueprint system with TypeScript state and `localStorage` so users can edit daily checklist items and plan steps without needing a backend database.
-- Implemented `localStorage` persistence for daily progress, recent history, and read-only past-day views.
-- Added monthly CSV export to turn daily progress into a downloadable record.
-- Designed recovery-friendly UX around reset behavior, progress summaries, and low-energy planning.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 
-License information can be added later.
+MIT. See [LICENSE](LICENSE). Instrument Sans is licensed under the SIL Open Font License. See [public/licenses/InstrumentSans-OFL.txt](public/licenses/InstrumentSans-OFL.txt).
