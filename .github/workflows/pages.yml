@@ -32,6 +32,8 @@ jobs:
           LIFE_OS_BASE_PATH: /life-os
           LIFE_OS_SITE_URL: https://arni1596.github.io/life-os/
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
