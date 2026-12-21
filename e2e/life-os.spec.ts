@@ -31,6 +31,7 @@ test("keyboard shortcuts open help and change day", async ({ page }) => {
   await page.keyboard.press("?");
   await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Keyboard shortcuts" })).toBeHidden();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("Earlier days stay as saved")).toBeVisible();
   await page.keyboard.press("t");
@@ -61,11 +62,15 @@ test("week, plan, settings, and demo stay usable", async ({ page }) => {
   await page.getByRole("button", { name: "Restore sample week" }).click();
   await expect(page.getByRole("heading", { name: "Restore sample week" })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
+  // Use a Monday so the demo includes the recurring commute conflict.
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 7, 30));
   await page.goto("/demo");
   await expect(page.getByText("fictional schedule")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Change Walk by the river/ })).toBeVisible();
-  await page.getByRole("button", { name: /Change Walk by the river/ }).click();
+  await expect(page.getByText("Morning review overlaps Commute.")).toBeVisible();
+  await page.getByRole("button", { name: "Change Commute", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Edit commitment" })).toBeVisible();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue("Commute");
+  await expect(page.getByRole("button", { name: "Edit in Plan" })).toBeVisible();
 });
 
 test("mobile today uses an agenda instead of a long timeline", async ({ page }) => {
