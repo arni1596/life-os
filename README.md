@@ -41,16 +41,7 @@ A fictional overloaded day is available at `/demo`. The recording in [public/med
 
 The same inputs produce the same plan. Historical days are read from their saved records and are not rewritten from the current clock.
 
-## Architecture
-
-```mermaid
-flowchart LR
-  UI[Today, Week, Plan] --> Scheduler[schedule.ts]
-  Scheduler --> Ribbon[Day ribbon]
-  Scheduler --> Timeline[Timeline and agenda]
-  UI --> Store[localStorage and IndexedDB]
-  UI --> Calendar[ICS import and export]
-```
+## Implementation
 
 - `src/components/life-os-app.tsx` holds the client UI and local state.
 - `src/lib/schedule.ts` expands repeating items, finds free windows, places flexible tasks, and detects conflicts.
@@ -59,8 +50,6 @@ flowchart LR
 - Dates use the local calendar day, written as `YYYY-MM-DD`.
 
 ## Screenshots
-
-![Today on desktop](public/screenshots/today-desktop.png)
 
 ![Today on mobile](public/screenshots/today-mobile.png)
 
@@ -73,7 +62,7 @@ flowchart LR
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -85,7 +74,7 @@ npm run lint
 npm run typecheck
 npm run build
 npx playwright install
-npx playwright test
+npm run test:e2e
 ```
 
 `npm run build` writes a static export to `out/`.
@@ -96,7 +85,6 @@ npx playwright test
 - There is no account, sync, or automatic backup.
 - Imported repeating calendar rules are stored only as the dated occurrence in the file.
 - Flexible tasks are moved with controls. Drag-to-reschedule is not included.
-- After the first online visit, the service worker can reload the app offline. It does not sync or back up the schedule.
 - Installation depends on the browser. Safari on iPhone uses Add to Home Screen rather than a desktop install prompt.
 - If the saved schedule cannot be read, Life OS opens a sample week and does not overwrite the damaged copy until a backup is imported or the sample week is restored.
 
